@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.tmp/
+.browser/
+node_modules/
+.svelte-kit/
+build/
+vite.config.ts.timestamp-*

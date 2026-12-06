@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+*.pem
+*.key
+.tmp
+.browser
+node_modules
+.svelte-kit
+build
+.agent-skills
+e2e
