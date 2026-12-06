@@ -15,6 +15,7 @@ export interface ThemeTokens {
 	muted: string;
 	faint: string;
 	accent: string;
+	error: string;
 
 	// Borders
 	border: string;
@@ -48,6 +49,7 @@ export const theme = {
 		muted: 'text-neutral-600',
 		faint: 'text-neutral-500',
 		accent: 'text-fuchsia-700',
+		error: 'text-red-700',
 		border: 'border-neutral-300',
 		rowBorder: 'border-neutral-200',
 		track: 'bg-neutral-300',
@@ -73,6 +75,7 @@ export const theme = {
 		muted: 'text-neutral-400',
 		faint: 'text-neutral-500',
 		accent: 'text-fuchsia-300',
+		error: 'text-red-300',
 		border: 'border-neutral-600',
 		rowBorder: 'border-neutral-700',
 		track: 'bg-neutral-600',

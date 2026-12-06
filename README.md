@@ -127,10 +127,22 @@ The colour band column uses this common textbook table:
   - D and Eb move about 34–42° back toward blue, because the violet end is crowded.
 - **The loss curve is flat between s = 0.5 and 1.5** (RMS 23.0–23.2°), so any shift in that range gives nearly the same result.
 
+## Score page
+
+`/score` colours a tune note by note. ABC text is compiled to a Score IR by
+[`scores`](https://github.com/shinra-engine/scores), a Rust → WebAssembly
+notation compiler; each pitch then takes its hue from the circle-of-fifths
+wheel or the semitone wheel. The page also shows the ABC emitted back from the
+IR, and clicking a note selects its source text.
+
+`scores` is a dependency installed straight from its GitHub release
+(`scores-wasm.tgz`). To upgrade, change the version in the URL in
+`package.json` and run `npm install`.
+
 ## Development
 
 ```bash
-docker compose up -d                            # dev server: http://localhost:14302/Absolute_Pitch/
+docker compose up -d                            # dev server: http://localhost:24133/Absolute_Pitch/
 docker compose run --rm frontend npm run calc   # pitch → colour table
 ```
 

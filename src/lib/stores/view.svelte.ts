@@ -1,4 +1,5 @@
 import { BEST } from '$lib/utils/color/review';
+import type { Wheel } from '$lib/utils/score/color';
 
 /** OKLCH hue of pure sRGB red #ff0000. */
 export const PURE_RED_HUE = 29.233885192342633;
@@ -21,5 +22,7 @@ export const view = $state({
 	fifthsC: FIFTHS_C_DEFAULT,
 	/** +1: each fifth adds 30°; −1: each fifth subtracts 30°. */
 	fifthsDir: FIFTHS_DIR_DEFAULT as 1 | -1,
+	/** Which wheel colours the score page. */
+	scoreWheel: 'fifths' as Wheel,
 	darkMode: false
 });
