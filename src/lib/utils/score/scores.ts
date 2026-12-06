@@ -1,8 +1,27 @@
-// Loads the `scores` wasm compiler (ABC <-> Score IR) once, in the browser.
+// Loads the `scores` wasm compiler (ABC / MIDI <-> Score IR) once, in the browser.
 
-import init, { parseAbc, toAbc, type ParseError, type Score } from 'scores';
+import init, {
+	gmName,
+	parseAbc,
+	parseMidi,
+	schedule,
+	toAbc,
+	type ParseError,
+	type Schedule,
+	type Score
+} from 'scores';
 
-export type { Event as ScoreEvent, ParseError, Pitch, Score } from 'scores';
+export type {
+	Event as ScoreEvent,
+	ParseError,
+	Part,
+	Pitch,
+	Schedule,
+	ScheduledNote,
+	Score
+} from 'scores';
+
+export { gmName };
 
 let ready: Promise<void> | null = null;
 
@@ -13,14 +32,14 @@ export function loadScores(): Promise<void> {
 }
 
 export type ParseResult =
-	| { ok: true; score: Score; abc: string }
+	| { ok: true; score: Score; abc: string; schedule: Schedule }
 	| { ok: false; error: ParseError };
 
-/** Parse ABC and emit it back from the IR (round trip through the compiler). */
+/** Parse ABC, emit it back from the IR, and lay out the playback timeline. */
 export function compileAbc(src: string): ParseResult {
 	try {
 		const score = parseAbc(src);
-		return { ok: true, score, abc: toAbc(score) };
+		return { ok: true, score, abc: toAbc(score), schedule: schedule(score) };
 	} catch (e) {
 		const error = e as ParseError;
 		return {
@@ -28,4 +47,9 @@ export function compileAbc(src: string): ParseResult {
 			error: error?.span ? error : { message: String(e), span: { start: 0, end: 0 } }
 		};
 	}
+}
+
+/** MIDI file -> ABC text, quantised to 1/grid notes. Throws with a message. */
+export function midiToAbc(bytes: Uint8Array, grid: number): string {
+	return toAbc(parseMidi(bytes, grid));
 }

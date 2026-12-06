@@ -127,17 +127,31 @@ The colour band column uses this common textbook table:
   - D and Eb move about 34–42° back toward blue, because the violet end is crowded.
 - **The loss curve is flat between s = 0.5 and 1.5** (RMS 23.0–23.2°), so any shift in that range gives nearly the same result.
 
-## Score page
+## Score page (總譜)
 
-`/score` colours a tune note by note. ABC text is compiled to a Score IR by
-[`scores`](https://github.com/shinra-engine/scores), a Rust → WebAssembly
-notation compiler; each pitch then takes its hue from the circle-of-fifths
-wheel or the semitone wheel. The page also shows the ABC emitted back from the
-IR, and clicking a note selects its source text.
+`/score` shows a full score: every part is one row, and each measure has the
+same width in every row so the parts line up. Each note is coloured by its
+pitch, from the circle-of-fifths wheel or the semitone wheel; drums are grey.
 
-`scores` is a dependency installed straight from its GitHub release
-(`scores-wasm.tgz`). To upgrade, change the version in the URL in
-`package.json` and run `npm install`.
+- **Input:** ABC text, with `V:` voices and `%%MIDI program` instruments, or
+  **Open MIDI…** for a `.mid` file. A MIDI file is quantised to the chosen
+  grid and converted to ABC, so it can be edited.
+- **Compiler:** [`scores`](https://github.com/shinra-engine/scores), a Rust →
+  WebAssembly notation compiler, turns the text into a Score IR. It emits the
+  ABC back, and a playback timeline in seconds (`schedule`).
+- **Playback:** [smplr](https://github.com/danigb/smplr). Each part loads its
+  General MIDI instrument from the FluidR3_GM soundfont (MIT). Drums use
+  smplr's TR-808 drum machine, with General MIDI drum keys mapped to its
+  sounds. All notes are scheduled on one AudioContext clock, so the parts play
+  together, and the sounding notes light up.
+- **Mixer:** mute, solo and volume for each part.
+- Clicking a note selects its source text.
+
+`scores` is installed straight from its GitHub release (`scores-wasm.tgz`). To
+upgrade, change the version in the URL in `package.json` and run
+`npm install`. Instrument samples are fetched at play time from the
+soundfont's public host (gleitz.github.io, smpldsnds.github.io), about 3 MB
+per instrument.
 
 ## Development
 

@@ -1,26 +1,52 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import ColorControls from '$lib/components/ColorControls.svelte';
+	import PartMixer from '$lib/components/PartMixer.svelte';
+	import ScoreSystems from '$lib/components/ScoreSystems.svelte';
+	import { player } from '$lib/stores/player.svelte';
 	import { view } from '$lib/stores/view.svelte';
 	import { T } from '$lib/UI/theme.svelte';
 	import { buildReview, swatch } from '$lib/utils/color/review';
 	import { pitchHue } from '$lib/utils/score/color';
-	import { measures, pitchName, type Chip } from '$lib/utils/score/layout';
-	import { compileAbc, loadScores, type Pitch } from '$lib/utils/score/scores';
+	import { activeKeys, rows, systems, type Chip } from '$lib/utils/score/layout';
+	import { compileAbc, loadScores, midiToAbc, type Pitch } from '$lib/utils/score/scores';
 
 	const SAMPLE = `X:1
-T:Colour walk
+T:Colour ensemble
 M:4/4
 L:1/8
-Q:1/4=100
-K:C
-C2 E2 G2 c2 | B>A G>F E2 D2 | ^F2 A2 d2 ^c2 | d8 |
-_B,2 D2 F2 _B2 | A G F E D2 ^C2 | [CEG]4 [FAc]4 | [GBd]4 [CEGc]4 |]
+Q:1/4=96
+V:fl name="Flute"
+V:st name="Strings"
+V:bs name="Bass"
+V:dr name="Drums"
+K:G
+V:fl
+%%MIDI program 73
+d2 B2 G2 B2 | c2 A2 F2 A2 | B2 G2 E2 G2 | A4 D4 |
+d2 g2 f2 e2 | d2 c2 B2 A2 | G2 B2 A2 F2 | G8 |]
+V:st
+%%MIDI program 48
+[GBd]8 | [FAc]8 | [EGB]8 | [DFA]8 |
+[GBd]8 | [EGc]8 | [DGB]4 [DFA]4 | [DGB]8 |]
+V:bs
+%%MIDI program 32
+G,,4 D,4 | D,,4 A,,4 | E,,4 B,,4 | D,,4 A,,4 |
+G,,4 D,4 | C,4 G,,4 | D,,4 D,,4 | G,,8 |]
+V:dr
+%%MIDI channel 10
+[C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 | [C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 |
+[C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 | [C,,^F,,]2 [C,,^F,,]2 [D,,^F,,]2 D,,D,, |
+[C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 | [C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 |
+[C,,^F,,]2 ^F,,2 [D,,^F,,]2 ^F,,2 | [C,,^A,,]8 |]
 `;
 
 	let src = $state(SAMPLE);
 	let ready = $state(false);
 	let loadError = $state('');
+	let importError = $state('');
+	let grid = $state(16);
+	let perSystem = $state(4);
 	let editor: HTMLTextAreaElement | undefined = $state();
 
 	onMount(() => {
@@ -29,15 +55,24 @@ _B,2 D2 F2 _B2 | A G F E D2 ^C2 | [CEG]4 [FAc]4 | [GBd]4 [CEGc]4 |]
 			(e) => (loadError = String(e))
 		);
 	});
+	onDestroy(() => player.stop());
 
 	const result = $derived(ready ? compileAbc(src) : null);
+	const score = $derived(result?.ok ? result : null);
 	const review = $derived(buildReview(view.shift));
-	const bars = $derived(result?.ok ? measures(result.score) : []);
+	const scoreRows = $derived(score ? rows(score.score) : []);
+	const scoreSystems = $derived(systems(scoreRows, perSystem));
+	const parts = $derived(
+		scoreRows.filter((r) => r.voice === 0).map((r) => ({ name: r.label, instrument: r.instrument }))
+	);
+	$effect(() => player.syncParts(parts.length));
 
-	/** Width of a whole note in px. */
-	const WHOLE = 192;
+	/** Chips sounding at the playback position. */
+	const active = $derived(
+		score && player.playing ? activeKeys(score.schedule, player.now) : new Set<string>()
+	);
 
-	function color(p: Pitch): string {
+	function colorOf(p: Pitch): string {
 		const hue = pitchHue(p, view.scoreWheel, review, view.fifthsC, view.fifthsDir);
 		return swatch(hue, view.lightness, view.chroma);
 	}
@@ -46,43 +81,107 @@ _B,2 D2 F2 _B2 | A G F E D2 ^C2 | [CEG]4 [FAc]4 | [GBd]4 [CEGc]4 |]
 		editor?.focus();
 		editor?.setSelectionRange(c.start, c.end);
 	}
+
+	function togglePlay() {
+		if (player.playing) player.stop();
+		else if (score) player.play(score.score, score.schedule);
+	}
+
+	async function importMidi(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		if (!file) return;
+		importError = '';
+		try {
+			player.stop();
+			src = midiToAbc(new Uint8Array(await file.arrayBuffer()), grid);
+		} catch (err) {
+			importError = `${file.name}: ${err instanceof Error ? err.message : String(err)}`;
+		}
+	}
+
+	const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 </script>
 
 <main class="mx-auto max-w-6xl p-6">
-	<h1 class="text-3xl font-bold {T.heading}">樂譜 Score → colour</h1>
+	<h1 class="text-3xl font-bold {T.heading}">總譜 Full score → colour</h1>
 	<p class="mt-1 {T.muted}">
-		ABC notation compiled to the Score IR by the <code>scores</code> wasm compiler; each note is coloured
-		by its pitch. Click a note to select it in the source.
+		ABC or a MIDI file compiled to the Score IR by the <code>scores</code> wasm compiler. Every part
+		is one row; each note is coloured by its pitch, and all parts play together on their own instruments.
+		Click a note to select it in the source.
 	</p>
 
 	<ColorControls />
 
-	<section class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+	<section class="mt-4 flex flex-wrap items-center gap-3 rounded-lg p-4 text-sm {T.cardBg}">
+		<button
+			class="rounded px-4 py-1 font-medium {player.playing ? T.navActive : T.button}"
+			disabled={!score || player.loading}
+			onclick={togglePlay}
+		>
+			{player.loading ? 'Loading instruments…' : player.playing ? '■ Stop' : '▶ Play'}
+		</button>
+		{#if score}
+			<span class="font-mono {T.muted}"
+				>{fmt(player.playing ? player.now : 0)} / {fmt(score.schedule.duration)}</span
+			>
+		{/if}
 		<span class={T.muted}>Colour by:</span>
-		{#each [['fifths', '五度圈 Circle of fifths'], ['semitone', 'Semitone wheel']] as const as [w, label] (w)}
+		{#each [['fifths', '五度圈 Fifths'], ['semitone', 'Semitones']] as const as [w, label] (w)}
 			<button
 				class="rounded px-2 py-0.5 text-xs {view.scoreWheel === w ? T.navActive : T.button}"
 				onclick={() => (view.scoreWheel = w)}>{label}</button
 			>
 		{/each}
+		<label class="ml-auto {T.muted}">
+			Bars per line
+			<input
+				class="w-14 rounded border px-1 {T.border}"
+				type="number"
+				min="1"
+				max="16"
+				bind:value={perSystem}
+			/>
+		</label>
 	</section>
+	{#if player.error}<p class="mt-2 text-sm {T.error}">{player.error}</p>{/if}
+
+	{#if parts.length}
+		<section class="mt-4 rounded-lg p-4 {T.cardBg}">
+			<PartMixer {parts} />
+		</section>
+	{/if}
 
 	<section class="mt-4 grid gap-4 md:grid-cols-2">
-		<label class="block text-sm">
-			<span class={T.muted}>ABC source</span>
+		<div class="text-sm">
+			<div class="flex flex-wrap items-center gap-2">
+				<span class={T.muted}>ABC source</span>
+				<label class="ml-auto rounded px-2 py-0.5 text-xs {T.button}">
+					Open MIDI…
+					<input class="hidden" type="file" accept=".mid,.midi,audio/midi" onchange={importMidi} />
+				</label>
+				<label class="text-xs {T.muted}">
+					grid 1/
+					<select class="rounded border {T.border} {T.cardBg}" bind:value={grid}>
+						{#each [8, 12, 16, 24, 32] as g (g)}<option value={g}>{g}</option>{/each}
+					</select>
+				</label>
+				<button class="rounded px-2 py-0.5 text-xs {T.button}" onclick={() => (src = SAMPLE)}
+					>Sample</button
+				>
+			</div>
 			<textarea
 				bind:this={editor}
 				bind:value={src}
 				spellcheck="false"
-				class="mt-1 h-64 w-full rounded border p-2 font-mono text-sm {T.cardBg} {T.body} {T.border}"
+				class="mt-1 h-64 w-full rounded border p-2 font-mono text-xs {T.cardBg} {T.body} {T.border}"
 			></textarea>
-		</label>
+			{#if importError}<p class="text-xs {T.error}">{importError}</p>{/if}
+		</div>
 		<div class="text-sm">
 			<span class={T.muted}>Emitted back from the IR</span>
 			<pre
-				class="mt-1 h-64 overflow-auto rounded border p-2 font-mono text-sm {T.cardBg} {T.body} {T.border}">{result?.ok
-					? result.abc
-					: ''}</pre>
+				class="mt-1 h-64 overflow-auto rounded border p-2 font-mono text-xs {T.cardBg} {T.body} {T.border}">{score?.abc ??
+					''}</pre>
 		</div>
 	</section>
 
@@ -97,32 +196,7 @@ _B,2 D2 F2 _B2 | A G F E D2 ^C2 | [CEG]4 [FAc]4 | [GBd]4 [CEGc]4 |]
 		</p>
 	{/if}
 
-	<section class="mt-6 flex flex-wrap items-end gap-y-4 rounded-lg p-4 {T.cardBg}">
-		{#each bars as m, i (i)}
-			<div class="flex items-end gap-0.5">
-				{#each m.chips as c (c.start)}
-					<button
-						class="flex flex-col-reverse gap-0.5 rounded text-left"
-						style="width: {Math.max(18, c.length * WHOLE)}px"
-						title={c.pitches.map(pitchName).join(' ') || 'rest'}
-						onclick={() => select(c)}
-					>
-						{#if c.kind === 'rest'}
-							<span class="block h-6 rounded border border-dashed {T.border}"></span>
-						{:else}
-							{#each c.pitches as p, j (j)}
-								<span
-									class="block h-6 truncate rounded px-1 text-xs leading-6 text-black/70"
-									style="background: {color(p)}">{pitchName(p)}{c.tie ? ' ⁀' : ''}</span
-								>
-							{/each}
-						{/if}
-					</button>
-				{/each}
-				{#if m.bar}
-					<span class="mx-1 self-stretch font-mono text-xs {T.faint}">{m.bar}</span>
-				{/if}
-			</div>
-		{/each}
-	</section>
+	<div class="mt-6">
+		<ScoreSystems rows={scoreRows} systems={scoreSystems} {colorOf} {active} onselect={select} />
+	</div>
 </main>

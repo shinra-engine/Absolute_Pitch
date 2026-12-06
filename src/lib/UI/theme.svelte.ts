@@ -16,6 +16,8 @@ export interface ThemeTokens {
 	faint: string;
 	accent: string;
 	error: string;
+	drumChip: string;
+	activeRing: string;
 
 	// Borders
 	border: string;
@@ -50,6 +52,8 @@ export const theme = {
 		faint: 'text-neutral-500',
 		accent: 'text-fuchsia-700',
 		error: 'text-red-700',
+		drumChip: 'bg-neutral-300 text-neutral-800',
+		activeRing: 'ring-2 ring-neutral-900',
 		border: 'border-neutral-300',
 		rowBorder: 'border-neutral-200',
 		track: 'bg-neutral-300',
@@ -76,6 +80,8 @@ export const theme = {
 		faint: 'text-neutral-500',
 		accent: 'text-fuchsia-300',
 		error: 'text-red-300',
+		drumChip: 'bg-neutral-600 text-neutral-100',
+		activeRing: 'ring-2 ring-white',
 		border: 'border-neutral-600',
 		rowBorder: 'border-neutral-700',
 		track: 'bg-neutral-600',

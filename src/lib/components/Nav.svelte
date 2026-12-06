@@ -7,7 +7,7 @@
 	const links = [
 		{ route: '/', href: resolve('/'), label: 'Semitone wheel' },
 		{ route: '/fifths', href: resolve('/fifths'), label: '五度圈 Circle of fifths' },
-		{ route: '/score', href: resolve('/score'), label: '樂譜 Score' }
+		{ route: '/score', href: resolve('/score'), label: '總譜 Score' }
 	];
 </script>
 
