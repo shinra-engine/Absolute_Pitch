@@ -1,10 +1,10 @@
 name: CI/CD
 
-# Pull requests: scan, build and check. Pushes to main: the same, then deploy.
+# Pull requests: scan, build and check. Tags v*: the same, then deploy.
 on:
   pull_request:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -51,14 +51,14 @@ jobs:
           docker compose rm -f frontend
           test -f build/index.html
           grep -q '/Absolute_Pitch/_app/' build/404.html
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-pages-artifact@v5
         with:
           path: build
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [secrets, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
