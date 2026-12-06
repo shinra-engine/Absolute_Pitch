@@ -146,11 +146,11 @@ docker compose up -d                            # dev server: http://localhost:2
 docker compose run --rm frontend npm run calc   # pitch → colour table
 ```
 
-CI (`.github/workflows/deploy.yml`) runs on every pull request and every push to `main`:
+CI (`.github/workflows/deploy.yml`) runs on every pull request and every `v*` tag:
 
 1. A gitleaks scan of the git history for secrets.
 2. A `docker compose` build of the image.
 3. Lint, type check and the colour calculation.
 4. It copies the static site out of the container.
 
-On `main` it then deploys the site to GitHub Pages and smoke-tests it.
+On a `v*` tag it then deploys the site to GitHub Pages and smoke-tests it.
