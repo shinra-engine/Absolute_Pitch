@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { T } from '$lib/UI/theme.svelte';
-	import { midi } from '$lib/utils/score/color';
-	import { drumLabel } from '$lib/utils/score/gm';
-	import { pitchName, type Chip, type Row, type System } from '$lib/utils/score/layout';
+	import { noteLabel, WHOLE_PX, type Chip, type Row, type System } from '$lib/utils/score/layout';
 	import type { Pitch } from '$lib/utils/score/scores';
 
 	let {
@@ -19,11 +17,6 @@
 		active: ReadonlySet<string>;
 		onselect: (chip: Chip) => void;
 	} = $props();
-
-	/** Width of a whole note in px. */
-	const WHOLE = 160;
-
-	const label = (r: Row, p: Pitch) => (r.percussion ? drumLabel(midi(p)) : pitchName(p));
 </script>
 
 <div class="space-y-6">
@@ -40,7 +33,7 @@
 						{@const m = r.measures[sys.from + k]}
 						<div
 							class="flex shrink-0 items-end gap-px border-r px-0.5 {T.border}"
-							style="width: {w * WHOLE + 8}px"
+							style="width: {w * WHOLE_PX + 8}px"
 						>
 							{#each m?.chips ?? [] as c (c.event)}
 								{@const on = active.has(`${r.part}:${r.voice}:${c.event}`)}
@@ -48,8 +41,8 @@
 									class="flex shrink-0 flex-col-reverse gap-px rounded text-left {on
 										? T.activeRing
 										: ''}"
-									style="width: {Math.max(6, c.length * WHOLE - 1)}px"
-									title={c.pitches.map((p) => label(r, p)).join(' ') || 'rest'}
+									style="width: {Math.max(6, c.length * WHOLE_PX - 1)}px"
+									title={c.pitches.map((p) => noteLabel(r, p)).join(' ') || 'rest'}
 									onclick={() => onselect(c)}
 								>
 									{#if c.kind === 'rest'}
@@ -62,7 +55,7 @@
 													? T.drumChip
 													: 'text-black/70'}"
 												style={r.percussion ? '' : `background: ${colorOf(p)}`}
-												>{label(r, p)}{c.tie ? '⁀' : ''}</span
+												>{noteLabel(r, p)}{c.tie ? '⁀' : ''}</span
 											>
 										{/each}
 									{/if}

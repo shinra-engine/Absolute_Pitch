@@ -11,7 +11,7 @@ export const FIFTHS_DIR_DEFAULT: 1 | -1 = -1;
 export const FIFTHS_C_DEFAULT = (PURE_RED_HUE - 3 * 30 * FIFTHS_DIR_DEFAULT + 360) % 360;
 
 /** Viewer settings shared by every page (UI-only, nothing from a server). */
-export const view = $state({
+const DEFAULTS = {
 	/** Light shift in semitones. */
 	shift: BEST.shift,
 	lightness: 0.72,
@@ -25,4 +25,32 @@ export const view = $state({
 	/** Which wheel colours the score page. */
 	scoreWheel: 'fifths' as Wheel,
 	darkMode: false
-});
+};
+
+export type View = typeof DEFAULTS;
+
+export const view: View = $state({ ...DEFAULTS });
+
+const KEY = 'absolute-pitch:view';
+
+/** Restore saved settings; unknown or mistyped fields keep their defaults. */
+export function loadView() {
+	let saved: Record<string, unknown>;
+	try {
+		saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+	} catch {
+		return;
+	}
+	const v = view as Record<string, unknown>;
+	for (const k of Object.keys(DEFAULTS)) {
+		if (typeof saved?.[k] === typeof v[k]) v[k] = saved[k];
+	}
+}
+
+export function saveView() {
+	localStorage.setItem(KEY, JSON.stringify(view));
+}
+
+export function resetView() {
+	Object.assign(view, DEFAULTS);
+}

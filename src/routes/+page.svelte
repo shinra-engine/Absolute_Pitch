@@ -1,89 +1,163 @@
 <script lang="ts">
-	import { buildReview, swatch } from '$lib/utils/color/review';
-	import ColorControls from '$lib/components/ColorControls.svelte';
-	import HueStrip from '$lib/components/HueStrip.svelte';
-	import HueWheel from '$lib/components/HueWheel.svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import ConfigSummary from '$lib/components/ConfigSummary.svelte';
+	import PartMixer from '$lib/components/PartMixer.svelte';
+	import ScoreSystems from '$lib/components/ScoreSystems.svelte';
+	import StaffView from '$lib/components/StaffView.svelte';
+	import { palette } from '$lib/stores/palette.svelte';
+	import { player } from '$lib/stores/player.svelte';
+	import { scoreStore } from '$lib/stores/score.svelte';
 	import { view } from '$lib/stores/view.svelte';
 	import { T } from '$lib/UI/theme.svelte';
+	import { systems, type Chip } from '$lib/utils/score/layout';
+	import { clock } from '$lib/utils/time';
 
-	const review = $derived(buildReview(view.shift));
+	// UI only: what is shown, how it is laid out, the editor's selection.
+	let grid = $state(16);
+	let perSystem = $state(4);
+	let editor: HTMLTextAreaElement | undefined = $state();
+	let showStaff = $state(true);
+	let showBlocks = $state(true);
 
-	const stages = [
-		{ key: 'original', label: 'Original', hint: 'pure light, no wrap' },
-		{ key: 'light', label: '1. Light shift', hint: 'octave closed, Gb5 = Gb6' },
-		{ key: 'equal', label: '2. Equal hue', hint: '30° apart, least change' }
-	] as const;
+	onMount(() => scoreStore.load());
+	onDestroy(() => player.stop());
 
-	const spokes = $derived(
-		review.rows.slice(0, 12).map((r) => ({
-			label: r.note.replace(/\d+$/, ''),
-			hues: [r.original, r.light, r.equal]
-		}))
-	);
+	const score = $derived(scoreStore.compiled);
+	const result = $derived(scoreStore.result);
+	const scoreSystems = $derived(systems(scoreStore.rows, perSystem));
+	$effect(() => player.syncParts(scoreStore.parts.length));
+
+	function selectRange(start: number, end: number) {
+		editor?.focus();
+		editor?.setSelectionRange(start, end);
+	}
+	const select = (c: Chip) => selectRange(c.start, c.end);
+
+	function importMidi(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		if (file) scoreStore.importMidi(file, grid);
+	}
 </script>
 
 <main class="mx-auto max-w-6xl p-6">
-	<h1 class="text-3xl font-bold {T.heading}">Absolute Pitch: pitch → colour</h1>
+	<h1 class="text-3xl font-bold {T.heading}">總譜 Full score → colour</h1>
 	<p class="mt-1 {T.muted}">
-		The 13 notes Gb5 to Gb6 at each stage. Lightness and chroma are fixed, so only the OKLCH hue
-		changes.
+		ABC or a MIDI file compiled to the Score IR by the <code>scores</code> wasm compiler. Every part
+		is one row; each note is coloured by its pitch, and all parts play together on their own instruments.
+		Click a note to select it in the source.
 	</p>
 
-	<ColorControls />
+	<ConfigSummary fifths={view.scoreWheel === 'fifths'} />
 
-	<p class="mt-3 text-sm {T.muted}">
-		Red end {review.redEndNm.toFixed(1)} nm · wheel θ = {review.fit.theta.toFixed(1)}° · loss Σδ² =
-		{review.fit.loss.toFixed(0)} deg² · RMS {review.fit.rms.toFixed(1)}° · max |δ|
-		{review.fit.max.toFixed(1)}°
-	</p>
-
-	<section class="mt-6 space-y-3">
-		{#each stages as stage (stage.key)}
-			<HueStrip
-				title={stage.label}
-				hint={stage.hint}
-				items={review.rows.map((r) => ({ label: r.note, hue: r[stage.key] }))}
+	<section class="mt-4 flex flex-wrap items-center gap-3 rounded-lg p-4 text-sm {T.cardBg}">
+		<button
+			class="rounded px-4 py-1 font-medium {player.playing ? T.navActive : T.button}"
+			disabled={!score || player.loading}
+			onclick={() => scoreStore.togglePlay()}
+		>
+			{player.loading ? 'Loading instruments…' : player.playing ? '■ Stop' : '▶ Play'}
+		</button>
+		{#if score}
+			<span class="font-mono {T.muted}"
+				>{clock(player.playing ? player.now : 0)} / {clock(score.schedule.duration)}</span
+			>
+		{/if}
+		<span class="ml-auto {T.muted}">Show:</span>
+		<button
+			class="rounded px-2 py-0.5 text-xs {showStaff ? T.navActive : T.button}"
+			onclick={() => (showStaff = !showStaff)}>五線譜 Staff</button
+		>
+		<button
+			class="rounded px-2 py-0.5 text-xs {showBlocks ? T.navActive : T.button}"
+			onclick={() => (showBlocks = !showBlocks)}>色塊 Blocks</button
+		>
+		<label class={T.muted}>
+			Bars per line
+			<input
+				class="w-14 rounded border px-1 {T.border}"
+				type="number"
+				min="1"
+				max="16"
+				bind:value={perSystem}
 			/>
-		{/each}
+		</label>
+	</section>
+	{#if player.error}<p class="mt-2 text-sm {T.error}">{player.error}</p>{/if}
+
+	{#if scoreStore.parts.length}
+		<section class="mt-4 rounded-lg p-4 {T.cardBg}">
+			<PartMixer parts={scoreStore.parts} />
+		</section>
+	{/if}
+
+	<section class="mt-4 grid gap-4 md:grid-cols-2">
+		<div class="text-sm">
+			<div class="flex flex-wrap items-center gap-2">
+				<span class={T.muted}>ABC source</span>
+				<label class="ml-auto rounded px-2 py-0.5 text-xs {T.button}">
+					Open MIDI…
+					<input class="hidden" type="file" accept=".mid,.midi,audio/midi" onchange={importMidi} />
+				</label>
+				<label class="text-xs {T.muted}">
+					grid 1/
+					<select class="rounded border {T.border} {T.cardBg}" bind:value={grid}>
+						{#each [8, 12, 16, 24, 32] as g (g)}<option value={g}>{g}</option>{/each}
+					</select>
+				</label>
+				<button class="rounded px-2 py-0.5 text-xs {T.button}" onclick={() => scoreStore.reset()}
+					>Sample</button
+				>
+			</div>
+			<textarea
+				bind:this={editor}
+				bind:value={scoreStore.src}
+				spellcheck="false"
+				class="mt-1 h-64 w-full rounded border p-2 font-mono text-xs {T.cardBg} {T.body} {T.border}"
+			></textarea>
+			{#if scoreStore.importError}<p class="text-xs {T.error}">{scoreStore.importError}</p>{/if}
+		</div>
+		<div class="text-sm">
+			<span class={T.muted}>Emitted back from the IR</span>
+			<pre
+				class="mt-1 h-64 overflow-auto rounded border p-2 font-mono text-xs {T.cardBg} {T.body} {T.border}">{score?.abc ??
+					''}</pre>
+		</div>
 	</section>
 
-	<section class="mt-8 grid items-start gap-8 lg:grid-cols-[auto_1fr]">
-		<HueWheel rings={['original', 'light shift', 'equal']} {spokes} />
+	{#if scoreStore.loadError}
+		<p class="mt-4 {T.error}">Could not load the wasm compiler: {scoreStore.loadError}</p>
+	{:else if !result}
+		<p class="mt-4 {T.muted}">Loading the wasm compiler…</p>
+	{:else if !result.ok}
+		<p class="mt-4 font-mono text-sm {T.error}">
+			{result.error.message} at {result.error.span.start}:
+			<b>{scoreStore.src.slice(result.error.span.start, result.error.span.end) || '⏎'}</b>
+		</p>
+	{/if}
 
-		<table class="w-full text-sm">
-			<thead>
-				<tr class="border-b text-left {T.border} {T.muted}">
-					<th class="py-1">Note</th>
-					<th>Band</th>
-					<th>Original</th>
-					<th>1. Light shift</th>
-					<th>2. Equal hue</th>
-					<th class="text-right">δ</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each review.rows as row (row.note)}
-					<tr class="border-b {T.rowBorder}">
-						<td class="py-1 font-medium">{row.note}</td>
-						<td class={T.muted}>{row.band}</td>
-						{#each [row.original, row.light, row.equal] as h, i (i)}
-							<td>
-								<span class="inline-flex items-center gap-2">
-									<span
-										class="inline-block h-5 w-8 rounded"
-										style="background: {swatch(h, view.lightness, view.chroma)}"
-									></span>
-									{h.toFixed(1)}°{#if i === 1 && row.lightSource === 'purple'}
-										<span class="text-xs {T.accent}">purple</span>{/if}
-								</span>
-							</td>
-						{/each}
-						<td class="text-right tabular-nums"
-							>{row.delta >= 0 ? '+' : ''}{row.delta.toFixed(1)}</td
-						>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</section>
+	{#if score && showStaff}
+		<div class="mt-6">
+			<StaffView
+				src={scoreStore.src}
+				score={score.score}
+				schedule={score.schedule}
+				{perSystem}
+				colorOf={palette.colorOf}
+				active={scoreStore.active}
+				now={player.playing ? player.now : null}
+				onselect={selectRange}
+			/>
+		</div>
+	{/if}
+	{#if showBlocks}
+		<div class="mt-6">
+			<ScoreSystems
+				rows={scoreStore.rows}
+				systems={scoreSystems}
+				colorOf={palette.colorOf}
+				active={scoreStore.active}
+				onselect={select}
+			/>
+		</div>
+	{/if}
 </main>

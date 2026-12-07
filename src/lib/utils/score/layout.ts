@@ -3,6 +3,8 @@
 
 import { gmName, type Score } from './scores';
 import type { Pitch, Schedule } from './scores';
+import { midi } from './color';
+import { drumLabel } from './gm';
 
 export interface Chip {
 	kind: 'note' | 'chord' | 'rest';
@@ -116,4 +118,12 @@ export function activeKeys(timeline: Schedule, t: number): ReadonlySet<string> {
 		if (t < n.start + n.dur) keys.add(`${n.part}:${n.voice}:${n.event}`);
 	}
 	return keys;
+}
+
+/** Width of a whole note in the block view, in px. */
+export const WHOLE_PX = 160;
+
+/** A chip's note name: the drum sound for percussion, else the pitch. */
+export function noteLabel(row: Row, p: Pitch): string {
+	return row.percussion ? drumLabel(midi(p)) : pitchName(p);
 }

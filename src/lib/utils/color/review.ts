@@ -45,3 +45,8 @@ export function hueRing(lightness: number, chroma: number): string {
 	);
 	return `conic-gradient(${stops.join(', ')})`;
 }
+
+/** Radius of each ring of a hue wheel, inner to outer. */
+export function wheelRadii(rings: number): number[] {
+	return Array.from({ length: rings }, (_, i) => 92 + i * 30);
+}

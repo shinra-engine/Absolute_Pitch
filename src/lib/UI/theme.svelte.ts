@@ -37,6 +37,8 @@ export interface ThemeTokens {
 	svgDotStroke: string;
 	svgLabel: string;
 	svgHint: string;
+	/** Staff lines, stems and text of the engraved score. */
+	staffInk: string;
 }
 
 export const theme = {
@@ -66,7 +68,8 @@ export const theme = {
 		svgLine: '#a3a3a3',
 		svgDotStroke: '#404040',
 		svgLabel: '#262626',
-		svgHint: '#525252'
+		svgHint: '#525252',
+		staffInk: '#111111'
 	},
 	dark: {
 		pageBg: 'bg-neutral-900',
@@ -94,7 +97,8 @@ export const theme = {
 		svgLine: '#737373',
 		svgDotStroke: '#e5e5e5',
 		svgLabel: '#f5f5f5',
-		svgHint: '#a3a3a3'
+		svgHint: '#a3a3a3',
+		staffInk: '#e5e5e5'
 	}
 } as const satisfies Record<'light' | 'dark', ThemeTokens>;
 

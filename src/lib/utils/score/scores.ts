@@ -13,12 +13,14 @@ import init, {
 
 export type {
 	Event as ScoreEvent,
+	Key,
 	ParseError,
 	Part,
 	Pitch,
 	Schedule,
 	ScheduledNote,
-	Score
+	Score,
+	Step
 } from 'scores';
 
 export { gmName };
