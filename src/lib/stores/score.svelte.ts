@@ -26,8 +26,8 @@ d2 B2 G2 B2 | c2 A2 F2 A2 | B2 G2 E2 G2 | A4 D4 |
 d2 g2 f2 e2 | d2 c2 B2 A2 | G2 B2 A2 F2 | G8 |]
 V:st
 %%MIDI program 48
-[GBd]8 | [FAc]8 | [EGB]8 | [DFA]8 |
-[GBd]8 | [EGc]8 | [DGB]4 [DFA]4 | [DGB]8 |]
+"G""_I"[GBd]8 | "D7/F#""_V65"[FAc]8 | "Em""_vi"[EGB]8 | "D""_V"[DFA]8 |
+"G""_I"[GBd]8 | "C/E""_IV6"[EGc]8 | "G/D""_I64"[DGB]4 "D7""_V7"[DFA]4 | "G""_I"[DGB]8 |]
 V:bs
 %%MIDI program 32
 G,4 D4 | D,4 A,4 | E,4 B,4 | D,4 A,4 |

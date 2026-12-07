@@ -12,15 +12,21 @@ import init, {
 } from 'scores';
 
 export type {
+	ChordName,
 	Event as ScoreEvent,
+	Harmony,
+	HarmonyMark,
 	Key,
+	NoteName,
 	ParseError,
 	Part,
 	Pitch,
+	RomanNumeral,
 	Schedule,
 	ScheduledNote,
 	Score,
-	Step
+	Step,
+	Tone
 } from 'scores';
 
 export { gmName };

@@ -41,6 +41,6 @@ export async function engrave(
 	if (!tune) return { index: null, chords: null };
 	return {
 		index: indexStaff(tune, host, src, score, schedule),
-		chords: typesetChords(tune, score.key)
+		chords: typesetChords(tune, score)
 	};
 }

@@ -1,23 +1,27 @@
-// Typesets the chord symbols and Roman numerals abcjs drew as plain text:
-// extensions raised, figures stacked (V⁶₅), polychords one over the other with
-// a rule between, and every root and bass in its pitch colour.
+// Typesets the chord symbols and Roman numerals abcjs drew as plain text, from
+// the harmony the scores compiler parsed: extensions raised, figures stacked
+// (V⁶₅), polychords one over the other with a rule between, and every root and
+// bass in its pitch colour.
 
 import type { AbcElem, AbsoluteElement, TuneObject } from 'abcjs';
-import { parseChordSymbol, pcPitch, type Run } from './chord';
-import type { Key, Pitch } from './scores';
+import { harmonyLines, type Run } from './chord';
+import type { HarmonyMark, Pitch, Score } from './scores';
 
 const NS = 'http://www.w3.org/2000/svg';
-const POSITIONED = new Set(['left', 'right', 'above', 'below']);
 
 export interface DrawnChords {
 	/** Text pieces that name a pitch, to colour. */
-	pieces: { el: SVGTextElement; pc: number }[];
+	pieces: { el: SVGTextElement; pitch: Pitch }[];
 }
 
-type ChordEntry = { name: string; position?: string; rel_position?: unknown };
+type ChordEntry = { name: string; position?: string };
 
-/** Replace every chord symbol or annotation that parses as a chord with its typeset form. */
-export function typesetChords(tune: TuneObject, key: Key): DrawnChords {
+/** Replace every chord symbol, polychord and Roman numeral with its typeset form. */
+export function typesetChords(tune: TuneObject, score: Score): DrawnChords {
+	// Every mark, by where its quoted text starts in the source.
+	const marks: HarmonyMark[] = score.parts
+		.flatMap((p) => p.voices.flatMap((v) => v.harmony ?? []))
+		.sort((a, b) => a.span.start - b.span.start);
 	const pieces: DrawnChords['pieces'] = [];
 	for (const line of tune.lines) {
 		for (const staff of line.staff ?? []) {
@@ -26,22 +30,26 @@ export function typesetChords(tune: TuneObject, key: Key): DrawnChords {
 					const group = (item.abselem as AbsoluteElement | undefined)?.elemset?.[0] as
 						| SVGGElement
 						| undefined;
-					if (!item.chord || !group) continue;
+					if (!item.chord || !group || item.startChar == null) continue;
+					// abcjs counts the quoted text before a note as part of it, in the order
+					// written, the same order as the IR marks there.
+					const end = item.endChar ?? item.startChar;
+					const own = marks.filter((m) => m.span.start >= item.startChar! && m.span.start < end);
+					if (own.length !== item.chord.length) continue;
 					// abcjs draws them in the order they are written, one <text> per line.
 					const queues = {
 						chord: Array.from(group.querySelectorAll<SVGTextElement>('text.abcjs-chord')),
 						annotation: Array.from(group.querySelectorAll<SVGTextElement>('text.abcjs-annotation'))
 					};
-					for (const c of item.chord) {
-						const queue =
-							POSITIONED.has(c.position ?? '') || c.rel_position ? queues.annotation : queues.chord;
-						const lines = c.name.split('\n');
-						const els = queue.splice(0, lines.length);
-						if (lines.length !== 1 || !els[0]) continue;
-						const sym = parseChordSymbol(c.name, key);
-						if (!sym) continue;
-						pieces.push(...draw(els[0], sym.kind === 'poly' ? [sym.upper, sym.lower] : [sym.runs]));
-					}
+					item.chord.forEach((c, k) => {
+						const mark = own[k];
+						const queue = mark.place === 'chord' ? queues.chord : queues.annotation;
+						const els = queue.splice(0, c.name.split('\n').length);
+						const lines = harmonyLines(mark.harmony);
+						if (!lines || !els.length) return;
+						for (const el of els) el.style.display = 'none';
+						pieces.push(...draw(els[els.length - 1], lines));
+					});
 				}
 			}
 		}
@@ -51,7 +59,7 @@ export function typesetChords(tune: TuneObject, key: Key): DrawnChords {
 
 /** Colour every root and bass by its pitch. */
 export function paintChords(drawn: DrawnChords, colorOf: (p: Pitch) => string) {
-	for (const { el, pc } of drawn.pieces) el.style.fill = colorOf(pcPitch(pc));
+	for (const { el, pitch } of drawn.pieces) el.style.fill = colorOf(pitch);
 }
 
 /** Lay out one or two lines (two: a polychord) in place of abcjs's text. */
@@ -70,7 +78,6 @@ function draw(original: SVGTextElement, lines: Run[][]): DrawnChords['pieces'] {
 	g.style.fontWeight = style.fontWeight;
 	g.style.fill = ink;
 	original.parentNode?.insertBefore(g, original);
-	original.style.display = 'none';
 
 	const pieces: DrawnChords['pieces'] = [];
 	const text = (s: string, px: number, py: number, scale: number) => {
@@ -103,7 +110,7 @@ function draw(original: SVGTextElement, lines: Run[][]): DrawnChords['pieces'] {
 				const sup = run.role === 'sup';
 				const t = text(run.text, cx, sup ? base - 0.45 * size : base, sup ? 0.7 : 1);
 				row.appendChild(t);
-				if (run.pc != null) pieces.push({ el: t, pc: run.pc });
+				if (run.pitch) pieces.push({ el: t, pitch: run.pitch });
 				w = t.getComputedTextLength() + (sup ? 0.05 * size : 0);
 			}
 			cx += w;
