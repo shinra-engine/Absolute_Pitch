@@ -107,6 +107,11 @@
 				<button class="rounded px-2 py-0.5 text-xs {T.button}" onclick={() => scoreStore.reset()}
 					>Sample</button
 				>
+				<button
+					class="rounded px-2 py-0.5 text-xs {T.button} disabled:opacity-50"
+					disabled={!score}
+					onclick={() => scoreStore.exportMusicXml()}>Export MusicXML</button
+				>
 			</div>
 			<textarea
 				bind:this={editor}

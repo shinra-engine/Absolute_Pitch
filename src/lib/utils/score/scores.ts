@@ -6,6 +6,7 @@ import init, {
 	parseMidi,
 	schedule,
 	toAbc,
+	toMusicXml,
 	type ParseError,
 	type Schedule,
 	type Score
@@ -60,4 +61,9 @@ export function compileAbc(src: string): ParseResult {
 /** MIDI file -> ABC text, quantised to 1/grid notes. Throws with a message. */
 export function midiToAbc(bytes: Uint8Array, grid: number): string {
 	return toAbc(parseMidi(bytes, grid));
+}
+
+/** The score as MusicXML 4.0. Chord symbols and other text go out as plain words, as written. */
+export function scoreToMusicXml(score: Score): string {
+	return toMusicXml(score);
 }

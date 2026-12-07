@@ -3,7 +3,8 @@
 
 import { player } from './player.svelte';
 import { activeKeys, rows } from '$lib/utils/score/layout';
-import { compileAbc, loadScores, midiToAbc } from '$lib/utils/score/scores';
+import { compileAbc, loadScores, midiToAbc, scoreToMusicXml } from '$lib/utils/score/scores';
+import { downloadText, fileStem } from '$lib/utils/download';
 
 /** The tune the page opens with: four parts, each on its own instrument and clef. */
 export const SAMPLE = `X:1
@@ -80,6 +81,17 @@ class ScoreStore {
 		} catch (err) {
 			this.importError = `${file.name}: ${err instanceof Error ? err.message : String(err)}`;
 		}
+	}
+
+	/** Save the compiled score as a MusicXML file. */
+	exportMusicXml() {
+		if (!this.compiled) return;
+		const { score } = this.compiled;
+		downloadText(
+			scoreToMusicXml(score),
+			`${fileStem(score.title)}.musicxml`,
+			'application/vnd.recordare.musicxml+xml'
+		);
 	}
 
 	togglePlay() {
