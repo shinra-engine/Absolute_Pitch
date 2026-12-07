@@ -1,8 +1,8 @@
-// Saves text as a file through a temporary link. Browser only.
+// Saves a file through a temporary link. Browser only.
 
-/** Offer `text` as a download named `name`. */
-export function downloadText(text: string, name: string, type: string) {
-	const url = URL.createObjectURL(new Blob([text], { type }));
+/** Offer `data` as a download named `name`. */
+export function download(data: BlobPart, name: string, type: string) {
+	const url = URL.createObjectURL(new Blob([data], { type }));
 	const a = document.createElement('a');
 	a.href = url;
 	a.download = name;

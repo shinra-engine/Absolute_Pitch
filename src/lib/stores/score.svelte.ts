@@ -3,8 +3,14 @@
 
 import { player } from './player.svelte';
 import { activeKeys, rows } from '$lib/utils/score/layout';
-import { compileAbc, loadScores, midiToAbc, scoreToMusicXml } from '$lib/utils/score/scores';
-import { downloadText, fileStem } from '$lib/utils/download';
+import {
+	compileAbc,
+	loadScores,
+	midiToAbc,
+	scoreToMidi,
+	scoreToMusicXml
+} from '$lib/utils/score/scores';
+import { download, fileStem } from '$lib/utils/download';
 
 /** The tune the page opens with: four parts, each on its own instrument and clef. */
 export const SAMPLE = `X:1
@@ -38,6 +44,14 @@ V:dr
 [Fg]2 g2 [cg]2 g2 | [Fg]2 g2 [cg]2 g2 | [Fg]2 g2 [cg]2 g2 | [Fg]2 [Fg]2 [cg]2 cc |
 [Fg]2 g2 [cg]2 g2 | [Fg]2 g2 [cg]2 g2 | [Fg]2 g2 [cg]2 g2 | [Fa]8 |]
 `;
+
+/** What the score can be saved as, with the button label for each. */
+export const EXPORTS = [
+	{ format: 'abc', label: 'ABC' },
+	{ format: 'midi', label: 'MIDI' },
+	{ format: 'musicxml', label: 'MusicXML' }
+] as const;
+export type ExportFormat = (typeof EXPORTS)[number]['format'];
 
 class ScoreStore {
 	src = $state(SAMPLE);
@@ -83,15 +97,19 @@ class ScoreStore {
 		}
 	}
 
-	/** Save the compiled score as a MusicXML file. */
-	exportMusicXml() {
+	/** Save the score: ABC as written, or MIDI / MusicXML from the IR. */
+	export(format: ExportFormat) {
 		if (!this.compiled) return;
 		const { score } = this.compiled;
-		downloadText(
-			scoreToMusicXml(score),
-			`${fileStem(score.title)}.musicxml`,
-			'application/vnd.recordare.musicxml+xml'
-		);
+		const stem = fileStem(score.title);
+		const file = {
+			abc: () => [this.src, 'abc', 'text/vnd.abc'] as const,
+			midi: () => [scoreToMidi(score), 'mid', 'audio/midi'] as const,
+			musicxml: () =>
+				[scoreToMusicXml(score), 'musicxml', 'application/vnd.recordare.musicxml+xml'] as const
+		}[format];
+		const [data, ext, type] = file();
+		download(data as BlobPart, `${stem}.${ext}`, type);
 	}
 
 	togglePlay() {

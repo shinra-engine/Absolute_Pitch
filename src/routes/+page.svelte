@@ -6,7 +6,7 @@
 	import StaffView from '$lib/components/StaffView.svelte';
 	import { palette } from '$lib/stores/palette.svelte';
 	import { player } from '$lib/stores/player.svelte';
-	import { scoreStore } from '$lib/stores/score.svelte';
+	import { EXPORTS, scoreStore } from '$lib/stores/score.svelte';
 	import { view } from '$lib/stores/view.svelte';
 	import { T } from '$lib/UI/theme.svelte';
 	import { systems, type Chip } from '$lib/utils/score/layout';
@@ -107,11 +107,14 @@
 				<button class="rounded px-2 py-0.5 text-xs {T.button}" onclick={() => scoreStore.reset()}
 					>Sample</button
 				>
-				<button
-					class="rounded px-2 py-0.5 text-xs {T.button} disabled:opacity-50"
-					disabled={!score}
-					onclick={() => scoreStore.exportMusicXml()}>Export MusicXML</button
-				>
+				<span class="text-xs {T.muted}">Export</span>
+				{#each EXPORTS as e (e.format)}
+					<button
+						class="rounded px-2 py-0.5 text-xs {T.button} disabled:opacity-50"
+						disabled={!score}
+						onclick={() => scoreStore.export(e.format)}>{e.label}</button
+					>
+				{/each}
 			</div>
 			<textarea
 				bind:this={editor}
