@@ -64,7 +64,7 @@ export function midiToAbc(bytes: Uint8Array, grid: number): string {
 	return toAbc(parseMidi(bytes, grid));
 }
 
-/** The score as MusicXML 4.0. Chord symbols and other text go out as plain words, as written. */
+/** The score as MusicXML 4.0: chord symbols and Roman numerals as <harmony>, other text as words. */
 export function scoreToMusicXml(score: Score): string {
 	return toMusicXml(score);
 }
